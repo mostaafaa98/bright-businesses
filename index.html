@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>باحث الأعمال — OpenStreetMap</title>
+<meta name="description" content="ابحث عن الشركات والمحلات في أي مكان، ببيانات OpenStreetMap المجانية، وبدون أي مفتاح أو اشتراك.">
+<meta name="theme-color" content="#0f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <img class="logo" src="icons/icon-192.png" alt="" width="44" height="44">
+    <div class="brand-text">
+      <h1>باحث الأعمال</h1>
+      <p>بيانات مجانية من OpenStreetMap، بدون مفتاح ولا اشتراك</p>
+    </div>
+  </div>
+  <button id="installBtn" class="ghost" type="button" hidden>تثبيت التطبيق</button>
+</header>
+
+<main>
+  <form id="searchForm" class="search-card" autocomplete="off">
+    <div class="field">
+      <label for="keyword">النشاط</label>
+      <input id="keyword" name="keyword" type="search" inputmode="search"
+             placeholder="مثال: خيوط، مطاعم، صيدلية، أثاث" required>
+    </div>
+    <div class="field">
+      <label for="area">المكان</label>
+      <input id="area" name="area" type="search" inputmode="search"
+             placeholder="مثال: الجيزة، القاهرة، الإسكندرية" required>
+    </div>
+    <div class="field field-limit">
+      <label for="limit">أقصى عدد</label>
+      <select id="limit">
+        <option value="50">50</option>
+        <option value="100" selected>100</option>
+        <option value="200">200</option>
+        <option value="500">500</option>
+      </select>
+    </div>
+    <button id="searchBtn" class="primary" type="submit">
+      <span class="btn-label">ابحث</span>
+    </button>
+  </form>
+
+  <section id="historyWrap" class="history" hidden>
+    <span class="history-title">آخر بحث</span>
+    <div id="history" class="history-list"></div>
+  </section>
+
+  <section id="toolbar" class="toolbar" hidden>
+    <div class="filters" role="group" aria-label="تصفية النتائج">
+      <button class="chip" type="button" data-filter="phoneOnly" aria-pressed="false">بهاتف فقط</button>
+      <button class="chip" type="button" data-filter="websiteOnly" aria-pressed="false">بموقع فقط</button>
+      <button class="chip" type="button" data-filter="openNow" aria-pressed="false">مفتوح الآن</button>
+    </div>
+    <div class="exports">
+      <button id="csvBtn" class="ghost" type="button">CSV</button>
+      <button id="xlsxBtn" class="ghost" type="button">Excel</button>
+    </div>
+  </section>
+
+  <div id="summary" class="summary" hidden></div>
+  <div id="notice" class="notice" hidden></div>
+
+  <div id="state" class="state" hidden></div>
+  <div id="results" class="results"></div>
+</main>
+
+<footer class="app-footer">
+  <span>البيانات © مساهمو OpenStreetMap، متاحة تحت رخصة ODbL.</span>
+  <span>الخدمات: Nominatim وOverpass وPhoton — مجانية بالكامل.</span>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
