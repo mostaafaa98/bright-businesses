@@ -180,15 +180,15 @@ function card(place) {
 
   const head = document.createElement('div');
   head.className = 'card-head';
-  const h3 = document.createElement('h3');
-  h3.textContent = place.name;
-  head.appendChild(h3);
   if (place.category) {
     const chip = document.createElement('span');
     chip.className = 'chip-cat';
     chip.textContent = place.category;
     head.appendChild(chip);
   }
+  const h3 = document.createElement('h3');
+  h3.textContent = place.name;
+  head.appendChild(h3);
   article.appendChild(head);
 
   if (place.address) {
@@ -330,6 +330,11 @@ async function runSearch() {
       limit: Number(el.limit.value),
       cache: geoCache,
       onProgress: setLoadingMessage,
+      onPartial: (quick) => {
+        state.places = quick;
+        setNotice(['نتائج أولية سريعة — لسه بيجيب الباقي من OpenStreetMap…']);
+        renderResults();
+      },
     });
     state.places = places;
     state.warnings = warnings;

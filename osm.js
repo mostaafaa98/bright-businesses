@@ -390,9 +390,10 @@ async function nominatimGate() {
   lastNominatim = Date.now();
 }
 
-async function getJson(url, opts = {}, timeoutMs = 25000) {
+async function getJson(url, opts = {}, timeoutMs = 25000, outerSignal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (outerSignal) outerSignal.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     const headers = { 'User-Agent': USER_AGENT, ...(opts.headers || {}) };
     const res = await fetch(url, { ...opts, headers, signal: controller.signal });
@@ -422,23 +423,36 @@ export async function geocodeArea(area, { lang = 'ar', cache } = {}) {
   return box;
 }
 
+function postOverpass(endpoint, query, signal) {
+  return getJson(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ data: query }).toString(),
+  }, 60000, signal);
+}
+
 export async function overpassSearch(query, { onAttempt } = {}) {
+  // Public instances are frequently at capacity, so ask the two fastest at
+  // once and keep whichever answers first; the rest are the fallback.
+  const racers = OVERPASS_ENDPOINTS.slice(0, 2);
+  const rest = OVERPASS_ENDPOINTS.slice(2);
+  const controllers = racers.map(() => new AbortController());
+  try {
+    onAttempt?.(racers.join(' + '), 0);
+    const doc = await Promise.any(racers.map((endpoint, i) => postOverpass(endpoint, query, controllers[i].signal)));
+    controllers.forEach((c) => c.abort());
+    return doc;
+  } catch {
+    controllers.forEach((c) => c.abort());
+  }
   let lastError = null;
-  for (let round = 0; round < 2; round++) {
-    for (const endpoint of OVERPASS_ENDPOINTS) {
-      try {
-        onAttempt?.(endpoint, round);
-        const doc = await getJson(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ data: query }).toString(),
-        }, 60000);
-        return doc;
-      } catch (err) {
-        lastError = err;
-      }
+  for (const endpoint of rest) {
+    try {
+      onAttempt?.(endpoint, 1);
+      return await postOverpass(endpoint, query);
+    } catch (err) {
+      lastError = err;
     }
-    if (round === 0) await sleep(2500);
   }
   throw lastError || new Error('تعذر الوصول لخدمة Overpass');
 }
@@ -460,7 +474,7 @@ export async function photonSearch(keyword, bbox, limit, { lang = 'ar' } = {}) {
  * Full search: geocode the area, then query Overpass (Photon fallback).
  * Returns { places, bbox, source, warnings }.
  */
-export async function searchBusinesses({ keyword, area, limit = 100, lang = 'ar', cache, onProgress } = {}) {
+export async function searchBusinesses({ keyword, area, limit = 100, lang = 'ar', cache, onProgress, onPartial } = {}) {
   const warnings = [];
   onProgress?.('جارٍ تحديد المنطقة…');
   const bbox = await geocodeArea(area, { lang, cache });
@@ -476,6 +490,17 @@ export async function searchBusinesses({ keyword, area, limit = 100, lang = 'ar'
   onProgress?.('جارٍ البحث في OpenStreetMap…');
   let places = [];
   let source = 'overpass';
+
+  // If Overpass is queued, show fast name matches from Photon meanwhile.
+  let partialShown = false;
+  const partialTimer = setTimeout(async () => {
+    if (!onPartial) return;
+    try {
+      const quick = dedupe(await photonSearch(keyword, bbox, limit, { lang }));
+      if (quick.length) { partialShown = true; onPartial(quick); }
+    } catch { /* the full search still runs */ }
+  }, 14000);
+
   try {
     const doc = await overpassSearch(query, {
       onAttempt: (_endpoint, round) => {
@@ -484,7 +509,9 @@ export async function searchBusinesses({ keyword, area, limit = 100, lang = 'ar'
       },
     });
     places = parseOverpass(doc, lang);
+    clearTimeout(partialTimer);
   } catch (err) {
+    clearTimeout(partialTimer);
     warnings.push('خدمة Overpass مشغولة الآن؛ استخدمت مصدرًا بديلًا (Photon) بنتائج أقل.');
     source = 'photon';
     places = await photonSearch(keyword, bbox, limit, { lang });
@@ -496,5 +523,5 @@ export async function searchBusinesses({ keyword, area, limit = 100, lang = 'ar'
       if (alt.length) { places = alt; source = 'photon'; }
     } catch { /* ignore */ }
   }
-  return { places: dedupe(places), bbox, source, warnings, query };
+  return { places: dedupe(places), bbox, source, warnings, query, partialShown };
 }

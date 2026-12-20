@@ -305,6 +305,7 @@ button { font: inherit; cursor: pointer; }
 .results {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: 12px;
   margin-top: 14px;
 }
@@ -326,9 +327,9 @@ button { font: inherit; cursor: pointer; }
 
 .card-head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
 }
 
 .card h3 {
