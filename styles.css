@@ -445,3 +445,22 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------- small screens polish */
+
+@media (max-width: 560px) {
+  .app-header { padding: 14px 14px 8px; gap: 8px; }
+  .brand { gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; }
+  .brand-text h1 { font-size: 1.06rem; }
+  .brand-text p { display: none; }
+  #installBtn {
+    font-size: .76rem;
+    padding: 7px 10px;
+    min-height: 34px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .search-card { padding: 12px; gap: 10px; }
+  .card { padding: 12px 14px 10px; }
+}
