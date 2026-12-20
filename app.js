@@ -159,9 +159,11 @@ function renderSummary() {
   el.summary.textContent = '';
   const strong = document.createElement('strong');
   strong.textContent = String(list.length);
+  const withPhone = list.filter((p) => p.phone).length;
+  const phoneNote = withPhone ? ` · ${withPhone} فيهم رقم تليفون` : ' · مفيش أرقام تليفونات في النتائج دي';
   el.summary.append(strong, document.createTextNode(
-    ` نتيجة لـ «${state.query.keyword}» في ${state.query.area}` +
-    (state.places.length !== list.length ? ` (من ${state.places.length})` : ''),
+    ` نتيجة لـ «${state.query.keyword}» في ${state.query.area}${phoneNote}` +
+    (state.places.length !== list.length ? ` (مفلترة من ${state.places.length})` : ''),
   ));
 }
 
