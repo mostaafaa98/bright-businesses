@@ -1,5 +1,6 @@
-// Offline shell: caches the app files only. Search requests always go to the network.
-const CACHE = 'bme-shell-v1';
+// Offline shell: the app files are cached, but the network always wins so a
+// deploy is picked up on the next load. OSM API calls are never cached.
+const CACHE = 'bme-shell-v2';
 const SHELL = [
   './',
   './index.html',
@@ -28,12 +29,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // OSM APIs: never cached
+  if (url.origin !== self.location.origin) return; // OSM APIs: straight to the network
   event.respondWith(
-    caches.match(request).then((hit) => hit || fetch(request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match('./index.html'))),
+    fetch(request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html'))),
   );
 });
